@@ -23,9 +23,10 @@ export type ImpactStat = {
 export type Mockup = {
   src: string;
   label: string;
-  orientation?: "portrait" | "desktop";
+  orientation?: "portrait" | "desktop" | "artwork";
   cornerRadius?: string;
   showNotch?: boolean;
+  background?: string;
 };
 
 export type Project = {
@@ -40,8 +41,10 @@ export type Project = {
   videoSrc: string;
   problem: string;
   processSteps: ProcessStep[];
-  aiWorkflow: AiWorkflow;
-  impactStats: ImpactStat[];
+  aiWorkflow?: AiWorkflow;
+  impactStats?: ImpactStat[];
+  impactHeading?: string;
+  mockupsHeading?: string;
   mockups?: Mockup[];
   liveUrl?: string;
 };
@@ -274,6 +277,69 @@ const projects: Project[] = [
       { src: "/images/afroszn/ticket-management.png", label: "Ticket Management", orientation: "desktop" },
     ],
     liveUrl: "https://afroszn.org/",
+  },
+  {
+    slug: "ourdesk",
+    name: "OurDesk by Cupid",
+    tagline: "A founder approved visual identity for a premium Nigerian desk for moving and converting money.",
+    description: "Brand identity, WhatsApp kit and stationery for OurDesk by Cupid.",
+    tags: ["Brand identity", "Fintech"],
+    year: "2026",
+    role: "Brand Designer",
+    platform: "WhatsApp · Print",
+    videoSrc: "/videos/ourdesk.mp4",
+    problem:
+      "CUPID DESK started as an OTC digital asset desk and was widening into cross border payments, currency conversion, SME finance and gift cards, all launching at once as OurDesk by Cupid. The new identity had to make a first time customer feel safe before anyone spoke to them, hold five product lines without leaning towards crypto, and work first on WhatsApp, where most customers meet the business.",
+    processSteps: [
+      {
+        step: "01",
+        title: "Brief and direction",
+        body: "Worked from the founder's brief: calm, private and precise, like a private bank translated for a younger digital customer in Lagos, Port Harcourt and Abuja. No crypto, wealth or Cupid clichés.",
+      },
+      {
+        step: "02",
+        title: "Core identity",
+        body: "Delivered a stacked asset mark and lowercase wordmark with a quiet \"by Cupid\" endorsement, an electric green and charcoal palette, and DM Sans as the brand typeface. The founder approved the mark at the end of week 1.",
+      },
+      {
+        step: "03",
+        title: "WhatsApp kit",
+        body: "Designed the main sales channel first: profile picture, five catalogue covers, a daily rate card, three status templates, a quote card and three transaction states, each with an editable SVG source.",
+      },
+      {
+        step: "04",
+        title: "Stationery and guideline",
+        body: "Extended the system into business cards, letterhead, invoice, statement of account and an email signature, then wrote the brand guideline covering the mark, colour, type, voice and export checks.",
+      },
+    ],
+    impactHeading: "Delivered",
+    impactStats: [
+      { value: "14", label: "WhatsApp templates" },
+      { value: "5", label: "Product lines covered" },
+      { value: "5", label: "Stationery pieces" },
+      { value: "1", label: "Brand guideline" },
+    ],
+    mockupsHeading: "Approved deliverables",
+    mockups: [
+      { src: "/images/ourdesk/logo-light.png", label: "Stacked logo", orientation: "artwork", background: "#ffffff" },
+      { src: "/images/ourdesk/logo-on-dark.png", label: "Stacked logo on dark", orientation: "artwork" },
+      { src: "/images/ourdesk/profile-picture.png", label: "WhatsApp profile picture", orientation: "artwork" },
+      { src: "/images/ourdesk/catalogue-otc.png", label: "Catalogue · OTC desk", orientation: "artwork" },
+      { src: "/images/ourdesk/catalogue-payments.png", label: "Catalogue · Payments", orientation: "artwork" },
+      { src: "/images/ourdesk/catalogue-conversion.png", label: "Catalogue · Conversion", orientation: "artwork" },
+      { src: "/images/ourdesk/catalogue-sme-finance.png", label: "Catalogue · SME finance", orientation: "artwork" },
+      { src: "/images/ourdesk/catalogue-gift-cards.png", label: "Catalogue · Gift cards", orientation: "artwork" },
+      { src: "/images/ourdesk/daily-rate-card.png", label: "Daily rate card", orientation: "artwork" },
+      { src: "/images/ourdesk/status-rates.png", label: "Status · Rates", orientation: "artwork" },
+      { src: "/images/ourdesk/status-hours.png", label: "Status · Hours", orientation: "artwork" },
+      { src: "/images/ourdesk/status-launch.png", label: "Status · Launch", orientation: "artwork" },
+      { src: "/images/ourdesk/quote-card.png", label: "Quote card", orientation: "artwork" },
+      { src: "/images/ourdesk/transaction-processing.png", label: "Transaction · Processing", orientation: "artwork" },
+      { src: "/images/ourdesk/transaction-completed.png", label: "Transaction · Completed", orientation: "artwork" },
+      { src: "/images/ourdesk/transaction-not-completed.png", label: "Transaction · Not completed", orientation: "artwork" },
+      { src: "/images/ourdesk/business-card-front.png", label: "Business card · Front", orientation: "artwork" },
+      { src: "/images/ourdesk/business-card-back.png", label: "Business card · Back", orientation: "artwork" },
+    ],
   },
 ];
 

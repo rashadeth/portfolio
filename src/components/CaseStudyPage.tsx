@@ -157,15 +157,30 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
         {/* ── MOCKUPS ── */}
         {project.mockups && project.mockups.length > 0 && (() => {
           const isDesktop = project.mockups[0].orientation === "desktop";
+          const isArtwork = project.mockups[0].orientation === "artwork";
           return (
             <section className="relative pb-4 pt-2 sm:pb-6 sm:pt-3 md:pb-8 md:pt-4">
               <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] sm:rounded-3xl">
                 <div className="px-5 py-12 sm:px-8 sm:py-14 md:px-12 md:py-16">
                   <p className="mb-10 text-[10px] font-light uppercase tracking-[0.2em] text-[#f8ebd8]/40">
-                    Screens
+                    {project.mockupsHeading ?? "Screens"}
                   </p>
 
-                  {isDesktop ? (
+                  {isArtwork ? (
+                    /* ── artwork: masonry grid of brand assets ── */
+                    <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
+                      {project.mockups.map((mockup) => (
+                        <figure key={mockup.src} className="mb-8 flex break-inside-avoid flex-col gap-3">
+                          <div className="overflow-hidden rounded-[10px] border border-white/[0.07] shadow-[0_4px_24px_rgba(0,0,0,0.55)]" style={mockup.background ? { background: mockup.background } : undefined}>
+                            <img src={mockup.src} alt={`${project.name} ${mockup.label}`} className="block w-full" loading="lazy" />
+                          </div>
+                          <figcaption className="text-[10px] font-light uppercase tracking-[0.16em] text-[#f8ebd8]/35">
+                            {mockup.label}
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  ) : isDesktop ? (
                     /* ── desktop: vertical strip ── */
                     <div className="flex flex-col items-center gap-12">
                       {project.mockups.map((mockup) => (
@@ -223,6 +238,7 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
         })()}
 
         {/* ── AI WORKFLOW ── */}
+        {project.aiWorkflow && (
         <section className="relative pb-4 pt-2 sm:pb-6 sm:pt-3 md:pb-8 md:pt-4">
           <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] sm:rounded-3xl"
             style={{
@@ -267,13 +283,15 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
             </div>
           </div>
         </section>
+        )}
 
         {/* ── IMPACT ── */}
+        {project.impactStats && project.impactStats.length > 0 && (
         <section className="relative pb-4 pt-2 sm:pb-6 sm:pt-3 md:pb-8 md:pt-4">
           <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] sm:rounded-3xl">
             <div className="px-5 py-12 sm:px-8 sm:py-14 md:px-12 md:py-16">
               <p className="mb-10 text-[10px] font-light uppercase tracking-[0.2em] text-[#f8ebd8]/40">
-                Business Impact
+                {project.impactHeading ?? "Business Impact"}
               </p>
               <div className="grid grid-cols-2 gap-px border border-white/[0.05] sm:grid-cols-4">
                 {project.impactStats.map((stat) => (
@@ -290,6 +308,7 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
             </div>
           </div>
         </section>
+        )}
 
         {/* ── NEXT PROJECT ── */}
         <section className="relative pb-8 pt-2 sm:pb-12 sm:pt-3 md:pb-16 md:pt-4">
