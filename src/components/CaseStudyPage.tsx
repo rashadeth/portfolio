@@ -168,9 +168,9 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
 
                   {isArtwork ? (
                     /* ── artwork: masonry grid of brand assets ── */
-                    <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
+                    <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 md:grid-cols-2">
                       {project.mockups.map((mockup) => (
-                        <figure key={mockup.src} className="mb-8 flex break-inside-avoid flex-col gap-3">
+                        <figure key={mockup.src} className="flex flex-col gap-3">
                           <div className="overflow-hidden rounded-[10px] border border-white/[0.07] shadow-[0_4px_24px_rgba(0,0,0,0.55)]" style={mockup.background ? { background: mockup.background } : undefined}>
                             <img src={mockup.src} alt={`${project.name} ${mockup.label}`} className="block w-full" loading="lazy" />
                           </div>
