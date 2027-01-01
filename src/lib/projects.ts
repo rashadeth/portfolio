@@ -39,6 +39,7 @@ export type Project = {
   role: string;
   platform: string;
   videoSrc: string;
+  showVideo?: boolean;
   problem: string;
   processSteps: ProcessStep[];
   aiWorkflow?: AiWorkflow;
@@ -288,6 +289,7 @@ const projects: Project[] = [
     role: "Brand Designer",
     platform: "Digital · Print",
     videoSrc: "/videos/ourdesk.mp4",
+    showVideo: true,
     problem:
       "CUPID DESK started as an OTC digital asset desk and was widening into cross border payments, currency conversion, SME finance and gift cards, all launching at once as OurDesk by Cupid. The new identity had to make a first time customer feel safe before anyone spoke to them, hold five product lines without leaning towards crypto, and work first on WhatsApp, where most customers meet the business.",
     processSteps: [

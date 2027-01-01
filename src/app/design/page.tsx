@@ -6,7 +6,7 @@ export const metadata = pageMetadata("/design", "Digital Design & Case Studies â
 export default function Design() {
   return <main className="portfolio collection-page design-page">
     <PortfolioHeader />
-    <div className="collection-intro"><h1>Digital design.</h1><p>Thoughtful experiences, from idea to interface.</p></div>
+    <h1 className="sr-only">Digital design</h1>
     <section className="work-section" aria-label="All design projects"><DesignGallery /></section>
   </main>;
 }

@@ -113,6 +113,17 @@ export default function CaseStudyPage({ slug }: { slug: string }) {
           </div>
         </section>
 
+        {/* ── VIDEO ── */}
+        {project.showVideo && (
+        <section className="relative pb-4 pt-2 sm:pb-6 sm:pt-3 md:pb-8 md:pt-4">
+          <div className="flex justify-center overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-10 sm:rounded-3xl sm:py-12">
+            <video controls playsInline preload="metadata" poster={`/images/ads/${project.slug}.jpg`} className="block max-h-[80vh] w-full max-w-[420px] rounded-xl" aria-label={`${project.name} brand identity video`}>
+              <source src={project.videoSrc} type="video/mp4" />
+            </video>
+          </div>
+        </section>
+        )}
+
         {/* ── PROBLEM ── */}
         <section className="relative pb-4 pt-2 sm:pb-6 sm:pt-3 md:pb-8 md:pt-4">
           <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] sm:rounded-3xl">

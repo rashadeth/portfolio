@@ -30,7 +30,7 @@ export function DesignGallery() { return (<div className="design-grid">
             return (
             <article className="design-card" key={project.slug}>
               <div className="design-media">
-              {project.image ? <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} live product (opens in a new tab)`}><Image src={project.image} alt={`${project.title} website design preview`} width={1265} height={712} sizes="(max-width: 768px) 100vw, 50vw" style={{ width: "100%", height: "auto", display: "block" }} /></a> : <video controls playsInline preload="none" poster={`/images/ads/${project.slug}.jpg`} aria-label={`${project.title} design showcase`}>
+              {project.image ? (() => { const img = <Image src={project.image} alt={`${project.title} design preview`} width={1265} height={712} sizes="(max-width: 768px) 100vw, 50vw" style={{ width: "100%", height: "auto", display: "block" }} />; return caseStudy ? <Link href={`/case-study/${project.slug}`} aria-label={`View ${project.title} case study`}>{img}</Link> : <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} live product (opens in a new tab)`}>{img}</a>; })() : <video controls playsInline preload="none" poster={`/images/ads/${project.slug}.jpg`} aria-label={`${project.title} design showcase`}>
                 <source src={`/videos/${project.video}`} type="video/mp4" />
               </video>}
               </div>

@@ -32,8 +32,9 @@ export const films = [
 ];
 
 export const designs: { title: string; slug: string; video?: string; image?: string; liveUrl?: string }[] = [
+  { title: "WakaWithMe", slug: "wakawithme", image: "/images/wakawithme-design.jpg", liveUrl: "https://apps.apple.com/ng/app/wakawithme/id6849852462" },
   { title: "Blok AI", slug: "blok", image: "/images/blok-design.png", liveUrl: "https://www.getblok.ai/" },
-  { title: "OurDesk by Cupid", slug: "ourdesk", video: "ourdesk.mp4" },
+  { title: "OurDesk by Cupid", slug: "ourdesk", image: "/images/ourdesk-banner.jpg" },
   { title: "Inertia Transport", slug: "inertia-transport", image: "/images/inertia-transport-design.png", liveUrl: "https://inertiatransport.co/" },
   { title: "Lexycon", slug: "lexycon", image: "/images/lexycon-design.png", liveUrl: "https://lexycon.site/" },
   { title: "Foodcourt", slug: "foodcourt", video: "foodcourt.MP4" },
