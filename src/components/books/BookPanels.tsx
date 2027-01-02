@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Flame, Pause, Play, SkipForward, Sparkles, Trophy, Volume2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, SkipForward, Sparkles, Volume2, X } from "lucide-react";
 import type { Book } from "@/lib/books";
 import { pickVoice, playTick } from "@/lib/reader-audio";
 
@@ -59,9 +59,27 @@ async function lookupWord(word: string): Promise<LookupResult> {
 
 export type HoverTarget = { word: string; rect: DOMRect };
 
-export function WordLookup({ target, onEnter, onLeave }: { target: HoverTarget | null; onEnter: () => void; onLeave: () => void }) {
+export function WordLookup({ target, onClose }: { target: HoverTarget | null; onClose: () => void }) {
   const [settled, setSettled] = useState<{ word: string; result: LookupResult } | null>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const word = target?.word ?? null;
+
+  // Close when the reader presses anywhere outside the card, or presses Escape.
+  useEffect(() => {
+    if (!word) return;
+    const onPress = (e: PointerEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", onPress);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPress);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [word, onClose]);
 
   useEffect(() => {
     if (!word) return;
@@ -99,12 +117,11 @@ export function WordLookup({ target, onEnter, onLeave }: { target: HoverTarget |
 
   return (
     <div
+      ref={popRef}
       className="lookup-pop"
       role="dialog"
       aria-label={`Meaning of ${target.word}`}
       style={{ left, top, transform: flipUp ? "translateY(-100%)" : undefined }}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
     >
       <div className="lookup-head">
         <div>
@@ -287,64 +304,95 @@ const FRIENDS = [
   { name: "Ada", emoji: "🐙", pages: 18 },
 ];
 
+const RANGES = ["Week", "Month", "Year"] as const;
+
+/** Badges earned from reading habits. Grey until earned. */
+function badgesFor(streak: number, weekPages: number, pagesToday: number) {
+  return [
+    { emoji: "🌱", label: "First page", earned: weekPages >= 1 },
+    { emoji: "🔥", label: "3-day streak", earned: streak >= 3 },
+    { emoji: "🎯", label: "Daily goal", earned: pagesToday >= 10 },
+    { emoji: "📚", label: "10 pages", earned: weekPages >= 10 },
+    { emoji: "🦋", label: "Week one", earned: streak >= 7 },
+    { emoji: "🌙", label: "Night reader", earned: false },
+    { emoji: "🧭", label: "Explorer", earned: weekPages >= 30 },
+    { emoji: "🏆", label: "Top reader", earned: weekPages >= 50 },
+    { emoji: "✨", label: "Word hunter", earned: false },
+  ];
+}
+
 export function ReadingPanel({ streak, weekPages, pagesToday }: { streak: number; weekPages: number; pagesToday: number }) {
+  const [range, setRange] = useState<(typeof RANGES)[number]>("Week");
   const rows = [...FRIENDS, { name: "You", emoji: "📖", pages: weekPages, isYou: true as const }].sort((a, b) => b.pages - a.pages);
+  const yourRank = rows.findIndex((r) => "isYou" in r) + 1;
+  const ordinal = yourRank === 1 ? "1st" : yourRank === 2 ? "2nd" : yourRank === 3 ? "3rd" : `${yourRank}th`;
   const goal = 10;
   const pct = Math.min(100, Math.round((pagesToday / goal) * 100));
-  const podiumOrder = [rows[1], rows[0], rows[2]].filter(Boolean);
-  const heights = [70, 100, 55];
+  const top = rows.slice(0, 3);
+  const podium = [top[1], top[0], top[2]].filter(Boolean);
+  const heights = [62, 100, 78];
+  const badges = badgesFor(streak, weekPages, pagesToday);
+  const earnedCount = badges.filter((b) => b.earned).length;
 
   return (
     <section className="reading-panel" aria-label="Reading streak and leaderboard">
-      <div className="streak-card">
-        <div className="streak-flame">
-          <Flame size={22} />
-          <strong>{streak}</strong>
-          <span>day streak</span>
+      <div className="panel-head">
+        <div>
+          <h2>Leaderboard</h2>
+          <p>You&apos;re {ordinal} · {weekPages} pages {range.toLowerCase()}</p>
         </div>
-        <div className="goal">
-          <div className="goal-label">
-            <span>Today&apos;s goal · 🎯 {goal} pages</span>
-            <span>{pagesToday}/{goal}</span>
-          </div>
-          <div className="goal-track">
-            <div className="goal-fill" style={{ width: `${pct}%` }} />
-          </div>
+        <span className="streak-pill">🔥 {streak}</span>
+      </div>
+
+      <div className="segmented" role="tablist" aria-label="Range">
+        {RANGES.map((r) => (
+          <button key={r} role="tab" aria-selected={range === r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>
+            {r}
+          </button>
+        ))}
+      </div>
+
+      <div className="podium">
+        {podium.map((row, i) => {
+          const isYou = "isYou" in row;
+          const color = isYou ? "bar-lime" : i === 0 ? "bar-pink" : "bar-peach";
+          return (
+            <div className="podium-col" key={row.name}>
+              <span className="avatar" aria-hidden="true">{row.emoji}</span>
+              <span className={isYou ? "name-pill you" : "name-pill"}>{row.name}</span>
+              <div className={`podium-bar ${color}`} style={{ height: `${heights[i]}%` }}>
+                <strong>{row.pages}</strong>
+                <small>pages</small>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="goal-card">
+        <div className="goal-label">
+          <span>🎯 Today&apos;s goal · 10 pages</span>
+          <b>{pagesToday}/{goal}</b>
+        </div>
+        <div className="goal-track">
+          <div className="goal-fill" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      <div className="board-card">
-        <div className="board-head">
-          <span>
-            <Trophy size={16} /> Leaderboard
-          </span>
-          <span className="lookup-muted">Pages this week</span>
+      <div className="badges-card">
+        <div className="badges-head">
+          <b>Badges</b>
+          <span>{earnedCount} of {badges.length}</span>
         </div>
-        <div className="podium">
-          {podiumOrder.map((row, i) => (
-            <div className="podium-col" key={row.name}>
-              <span className="podium-emoji">{row.emoji}</span>
-              <div
-                className={`podium-bar rank-${rows.indexOf(row) + 1} ${"isYou" in row ? "is-you" : ""}`}
-                style={{ height: `${heights[i]}%` }}
-              >
-                <strong>{row.pages}</strong>
-                <small>{row.name}</small>
-              </div>
-            </div>
+        <div className="badge-row">
+          {badges.map((b) => (
+            <span key={b.label} className={b.earned ? "badge on" : "badge"} title={b.label} aria-label={`${b.label}${b.earned ? " (earned)" : " (locked)"}`}>
+              {b.emoji}
+            </span>
           ))}
         </div>
-        <ol className="board-list">
-          {rows.map((row, i) => (
-            <li key={row.name} className={"isYou" in row ? "is-you" : ""}>
-              <span>{i + 1}</span>
-              <span>{row.emoji} {row.name}</span>
-              <b>{row.pages} pp</b>
-            </li>
-          ))}
-        </ol>
-        <p className="lookup-muted board-note">Friends are sample data for now.</p>
       </div>
+      <p className="lookup-muted board-note">Friends are sample data for now.</p>
     </section>
   );
 }

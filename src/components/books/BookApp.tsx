@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Flame, Pause, Play, Sparkles, Square, Upload, X } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Flame, Gauge, Pause, Sparkles, Trophy, Upload, Volume2, X } from "lucide-react";
 import { BLOCK_SEPARATOR, LIBRARY, blockOffsets, paginate, parseTextToBook } from "@/lib/books";
 import type { Book, BookPage } from "@/lib/books";
 import { pickVoice, playPageTurn } from "@/lib/reader-audio";
@@ -13,7 +13,7 @@ type Turn = { dir: "next" | "prev" } | null;
 type Highlight = { page: number; start: number; end: number } | null;
 
 const WORD = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
-const TURN_MS = 850;
+const TURN_MS = 760;
 
 /** Keeps a ref pointing at the latest value, updated after each commit. */
 function useLatest<T>(value: T) {
@@ -28,13 +28,11 @@ function useLatest<T>(value: T) {
 function PageSheet({
   page,
   highlight,
-  onWordEnter,
-  onWordLeave,
+  onWordPress,
 }: {
   page: BookPage | undefined;
   highlight: Highlight;
-  onWordEnter: (word: string, rect: DOMRect) => void;
-  onWordLeave: () => void;
+  onWordPress: (word: string, rect: DOMRect) => void;
 }) {
   if (!page) return <div className="paper blank" />;
   const offsets = blockOffsets(page.blocks);
@@ -59,8 +57,7 @@ function PageSheet({
               <span
                 key={at}
                 className={lit ? "w hl" : "w"}
-                onMouseEnter={(e) => onWordEnter(word, e.currentTarget.getBoundingClientRect())}
-                onMouseLeave={onWordLeave}
+                onClick={(e) => onWordPress(word, e.currentTarget.getBoundingClientRect())}
               >
                 {word}
               </span>,
@@ -97,9 +94,8 @@ export default function BookApp() {
   const [rate, setRate] = useState(1);
 
   const leafRef = useRef<HTMLDivElement>(null);
-  const hoverTimer = useRef<number | undefined>(undefined);
-  const closeTimer = useRef<number | undefined>(undefined);
-  const touchStart = useRef<number | null>(null);
+  const pendingTurn = useRef<"next" | "prev" | null>(null);
+  const dragStart = useRef<number | null>(null);
 
   const leftIdx = spread * 2;
   const rightIdx = leftIdx + 1;
@@ -165,7 +161,11 @@ export default function BookApp() {
   }, [turn, finishRef]);
 
   const startTurn = (dir: "next" | "prev") => {
-    if (turn) return;
+    if (turn) {
+      // Queue one turn made while a page is still moving, so quick taps are not lost.
+      pendingTurn.current = dir;
+      return;
+    }
     if (dir === "next" && !canNext) {
       setPlaying(false);
       return;
@@ -176,6 +176,14 @@ export default function BookApp() {
     setTurn({ dir });
   };
   const startTurnRef = useLatest(startTurn);
+
+  // Run a queued turn as soon as the current one lands.
+  useEffect(() => {
+    if (turn || !pendingTurn.current) return;
+    const dir = pendingTurn.current;
+    pendingTurn.current = null;
+    startTurnRef.current(dir);
+  }, [turn, startTurnRef]);
 
   /* ----- read aloud ----- */
   const handleEnd = (i: number) => {
@@ -235,10 +243,9 @@ export default function BookApp() {
     setPlaying(true);
   };
 
-  const stopReading = () => {
-    window.speechSynthesis?.cancel();
-    setPlaying(false);
-    setHighlight(null);
+  const cycleRate = () => {
+    const steps = [0.8, 0.9, 1, 1.15, 1.3];
+    setRate(steps[(steps.indexOf(rate) + 1) % steps.length]);
   };
 
   /* ----- keyboard ----- */
@@ -253,17 +260,9 @@ export default function BookApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [showExplainer, startTurnRef]);
 
-  /* ----- word hover, with a short delay so the popover doesn't flicker ----- */
-  const onWordEnter = (word: string, rect: DOMRect) => {
-    window.clearTimeout(closeTimer.current);
-    window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = window.setTimeout(() => setHover({ word, rect }), 140);
-  };
-  const onWordLeave = () => {
-    window.clearTimeout(hoverTimer.current);
-    closeTimer.current = window.setTimeout(() => setHover(null), 260);
-  };
-  const keepOpen = () => window.clearTimeout(closeTimer.current);
+  /* ----- press or click a word to open its meaning card ----- */
+  const onWordPress = (word: string, rect: DOMRect) => setHover({ word, rect });
+  const closeLookup = useCallback(() => setHover(null), []);
 
   /* ----- import a .txt book ----- */
   const onImport = async (file: File | undefined) => {
@@ -287,7 +286,9 @@ export default function BookApp() {
     <main className="book-app">
       <header className="book-bar">
         <div className="brand">
-          <BookOpen size={20} />
+          <div className="brand-mark">
+            <BookOpen size={18} />
+          </div>
           <div>
             <strong>{book.title}</strong>
             <span>{book.author}</span>
@@ -302,49 +303,26 @@ export default function BookApp() {
               </option>
             ))}
           </select>
-
           <label className="pill ghost file-btn">
             <Upload size={15} /> Open .txt
             <input type="file" accept=".txt,text/plain" onChange={(e) => onImport(e.target.files?.[0])} />
           </label>
-
-          <div className="read-group" role="group" aria-label="Read aloud">
-            <button className="pill" onClick={togglePlay} aria-pressed={playing}>
-              {playing ? <Pause size={15} /> : <Play size={15} />} {playing ? "Pause" : "Read aloud"}
-            </button>
-            <button className="icon-btn" onClick={stopReading} aria-label="Stop reading" disabled={!playing}>
-              <Square size={14} />
-            </button>
-            <select aria-label="Reading speed" className="select small" value={rate} onChange={(e) => setRate(Number(e.target.value))}>
-              {[0.8, 0.9, 1, 1.15, 1.3].map((r) => (
-                <option key={r} value={r}>
-                  {r}×
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button className="pill" onClick={() => setShowExplainer(true)}>
-            <Sparkles size={15} /> Explainer
-          </button>
-          <button className="pill ghost" onClick={() => setShowStats((s) => !s)} aria-expanded={showStats}>
-            <Flame size={15} /> {streak}
-          </button>
         </div>
       </header>
 
       <section
         className="stage"
-        onTouchStart={(e) => (touchStart.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touchStart.current === null) return;
-          const dx = e.changedTouches[0].clientX - touchStart.current;
-          touchStart.current = null;
+        onPointerDown={(e) => (dragStart.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (dragStart.current === null) return;
+          const dx = e.clientX - dragStart.current;
+          dragStart.current = null;
           if (dx < -50) startTurn("next");
           if (dx > 50) startTurn("prev");
         }}
+        onPointerLeave={() => (dragStart.current = null)}
       >
-        <button className="nav-arrow left" onClick={() => startTurn("prev")} disabled={!canPrev || !!turn} aria-label="Previous page">
+        <button className="nav-arrow left" onClick={() => startTurn("prev")} disabled={!canPrev} aria-label="Previous page">
           <ChevronLeft size={26} />
         </button>
 
@@ -352,40 +330,63 @@ export default function BookApp() {
           <div className="book-spine" />
           <div className="spread">
             <div className="half left">
-              <PageSheet page={pages[under.left]} highlight={highlight} onWordEnter={onWordEnter} onWordLeave={onWordLeave} />
+              <PageSheet page={pages[under.left]} highlight={highlight} onWordPress={onWordPress} />
             </div>
             <div className="half right">
-              <PageSheet page={pages[under.right]} highlight={highlight} onWordEnter={onWordEnter} onWordLeave={onWordLeave} />
+              <PageSheet page={pages[under.right]} highlight={highlight} onWordPress={onWordPress} />
             </div>
           </div>
 
           {turn && leaf && (
             <div ref={leafRef} className={`leaf ${turn.dir === "next" ? "leaf-next" : "leaf-prev"}`}>
               <div className="face front">
-                <PageSheet page={pages[leaf.front]} highlight={highlight} onWordEnter={onWordEnter} onWordLeave={onWordLeave} />
+                <PageSheet page={pages[leaf.front]} highlight={highlight} onWordPress={onWordPress} />
                 <div className="shade" />
               </div>
               <div className="face back">
-                <PageSheet page={pages[leaf.back]} highlight={highlight} onWordEnter={onWordEnter} onWordLeave={onWordLeave} />
+                <PageSheet page={pages[leaf.back]} highlight={highlight} onWordPress={onWordPress} />
                 <div className="shade" />
               </div>
             </div>
           )}
         </div>
 
-        <button className="nav-arrow right" onClick={() => startTurn("next")} disabled={!canNext || !!turn} aria-label="Next page">
+        <button className="nav-arrow right" onClick={() => startTurn("next")} disabled={!canNext} aria-label="Next page">
           <ChevronRight size={26} />
         </button>
       </section>
 
       <footer className="book-foot">
-        <span className="chip">👆 Hover any word for its meaning and sound</span>
-        <div className="progress" aria-label={`${progress}% through`}>
-          <div style={{ width: `${progress}%` }} />
+        <div className="foot-meta">
+          <div className="progress" aria-label={`${progress}% through`}>
+            <div style={{ width: `${progress}%` }} />
+          </div>
+          <span className="lookup-muted">
+            {pageCount ? `Pages ${leftIdx + 1}${rightIdx < pageCount ? `–${rightIdx + 1}` : ""} of ${pageCount} · 👆 tap a word for its meaning` : "No pages"}
+          </span>
         </div>
-        <span className="lookup-muted">
-          {pageCount ? `Pages ${leftIdx + 1}${rightIdx < pageCount ? `–${rightIdx + 1}` : ""} of ${pageCount}` : "No pages"}
-        </span>
+
+        <nav className="bottom-nav" aria-label="Reader tools">
+          <button className={`nav-item ${playing ? "active" : ""}`} onClick={togglePlay} aria-pressed={playing}>
+            {playing ? <Pause size={20} /> : <Volume2 size={20} />}
+            <span>{playing ? "Pause" : "Read aloud"}</span>
+          </button>
+          <button className="nav-item" onClick={cycleRate} aria-label={`Reading speed ${rate}×, tap to change`}>
+            <Gauge size={20} />
+            <span>{rate}×</span>
+          </button>
+          <button className="nav-item" onClick={() => setShowExplainer(true)}>
+            <Sparkles size={20} />
+            <span>Explainer</span>
+          </button>
+          <button className={`nav-item ${showStats ? "active" : ""}`} onClick={() => setShowStats((s) => !s)} aria-expanded={showStats}>
+            <Trophy size={20} />
+            <span>
+              {streak > 0 && <Flame size={12} className="nav-flame" />}
+              Leaderboard
+            </span>
+          </button>
+        </nav>
       </footer>
 
       <div className={`sheet ${showStats ? "open" : ""}`} aria-hidden={!showStats}>
@@ -398,7 +399,7 @@ export default function BookApp() {
         <ReadingPanel streak={streak} weekPages={stats.weekPages} pagesToday={stats.pagesToday} />
       </div>
 
-      <WordLookup target={hover} onEnter={keepOpen} onLeave={onWordLeave} />
+      <WordLookup target={hover} onClose={closeLookup} />
 
       {showExplainer && <ExplainerOverlay book={book} chapterIndex={chapterForExplainer} onClose={() => setShowExplainer(false)} />}
     </main>
